@@ -2,6 +2,380 @@
 
 All notable changes to this project will be documented in this file.
 
+## [6.6.1](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.6.0...v6.6.1) (2026-05-28)
+
+### Bug Fixes
+
+* Add missing `ec2:DescribeSecurityGroups` IPv4 VPC CNI IRSA permissions ([#646](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/646)) ([10161bc](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/10161bc239d60571c618bc8bd251a11576d4c3e0))
+
+## [6.6.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.5.0...v6.6.0) (2026-04-29)
+
+### Features
+
+* Add support for merging trust policy documents ([#643](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/643)) ([9eba5f2](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/9eba5f23bc711495971f05d23f2fa575bfcc9fbd))
+
+## [6.5.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.4.0...v6.5.0) (2026-04-24)
+
+### Features
+
+* Add `ec2:DescribeInstanceTypes` to EBS CSI driver policy ([#641](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/641)) ([6d1fa27](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/6d1fa277408157be2a335db43765d7567713bc9c))
+
+## [6.4.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.3.0...v6.4.0) (2026-01-23)
+
+### Features
+
+* Update IAM policy for AWS Gateway API Controller to v2.0.0 ([#634](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/634)) ([0f4c1c7](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/0f4c1c74b3bf40031d51d930600000cb976359e0))
+
+## [6.3.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.2.3...v6.3.0) (2026-01-08)
+
+### Features
+
+* Add provider meta user-agent ([#632](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/632)) ([6af220e](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/6af220e9f5d52c502d8f0866892ada877cb2b509))
+
+## [6.2.3](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.2.2...v6.2.3) (2025-10-29)
+
+### Bug Fixes
+
+* Use the `aws_service_principal` data source to retrieve the correct service principal for IRSA policies ([#628](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/628)) ([673fb44](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/673fb442b1186470784570e10e6988136dd052dc))
+
+## [6.2.2](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.2.1...v6.2.2) (2025-10-21)
+
+### Bug Fixes
+
+* Update CI workflow versions to latest ([#626](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/626)) ([45cc1f8](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/45cc1f82b8c6a3ddd3545e95161bfdf51206c213))
+
+## [6.2.1](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.2.0...v6.2.1) (2025-08-26)
+
+
+### Bug Fixes
+
+* Correct `iam-group` variable name mis-spelling ([#610](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/610)) ([cf4e77b](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/cf4e77b417b939a2ab76c5ee9cf7ba4c92a16c2a))
+
+## [6.2.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.1.2...v6.2.0) (2025-08-22)
+
+
+### Features
+
+* Implement user inline policy for iam-user ([#607](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/607)) ([1c2dfd7](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/1c2dfd77fa1515d1c9e45ee60202d5633de82d28))
+
+## [6.1.2](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.1.1...v6.1.2) (2025-08-19)
+
+
+### Bug Fixes
+
+* Modify BitBucket provider URL extraction to be more robust when none or multiple URLs are provided ([#605](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/605)) ([e3e724d](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/e3e724d96037391812bd9b326ead73a1b45612bc))
+
+## [6.1.1](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.1.0...v6.1.1) (2025-08-18)
+
+
+### Bug Fixes
+
+* Remove any `secretsmanager:*` permissions if no secret ARNs are provided to IRSA external-secrets permissions ([#599](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/599)) ([d610954](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/d6109548613e91516a2385599e11888649ed248c))
+
+## [6.1.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.0.1...v6.1.0) (2025-08-14)
+
+
+### Features
+
+* Add default IRSA policy name, fix incorrect policy attachment for `iam-user` ([#594](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/594)) ([f111832](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/f1118320f700c6679fa392013b0a29441cbf6b5e))
+
+## [6.0.1](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.0.0...v6.0.1) (2025-08-14)
+
+
+### Bug Fixes
+
+* Remove broken IRSA `migrations.tf`; add default IRSA policy descriptions for backwards compat ([#592](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/592)) ([e56f84d](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/e56f84df62ac76a4bd310b9d7c38a177d641c9c7))
+
+## [6.0.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.60.0...v6.0.0) (2025-08-13)
+
+
+### ⚠ BREAKING CHANGES
+
+* Upgrade AWS provider and min required Terraform version to `6.0` and `1.5.7` respectively (#585)
+
+### Features
+
+* Upgrade AWS provider and min required Terraform version to `6.0` and `1.5.7` respectively ([#585](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/585)) ([31b31d7](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/31b31d77fcd898118c1f0d6c24dc2609a893c523))
+
+## [5.60.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.59.0...v5.60.0) (2025-08-08)
+
+
+### Features
+
+* Add `ssm:GetParametersByPath` for external secrets ([#583](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/583)) ([8e4541d](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/8e4541de5995a98781e4b44c8bad3103ec77be62))
+
+## [5.59.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.58.0...v5.59.0) (2025-07-05)
+
+
+### Features
+
+* Update EBS CSI IAM policy to match current upstream project ([#575](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/575)) ([49efa8c](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/49efa8cfe2d5af39c6c090450da4a667fe020630))
+
+## [5.58.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.57.0...v5.58.0) (2025-06-04)
+
+
+### Features
+
+* Add FSx OpenZFS IRSA  ([#565](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/565)) ([51c9e96](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/51c9e9615b3aa56acacba7efccb14efec23afcc6))
+
+## [5.57.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.56.0...v5.57.0) (2025-06-04)
+
+
+### Features
+
+* Update IAM policy for AWS Gateway Controller ([#563](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/563)) ([343e5fe](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/343e5fe756d2e9778d3107c798abf58e7d81230f))
+
+## [5.56.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.55.0...v5.56.0) (2025-06-04)
+
+
+### Features
+
+* Update AWS Load Balancer controller policy to match v2.13 of the upstream project ([#573](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/573)) ([4ce604e](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/4ce604eb558f98df943862818a156af65e5ceca6))
+
+## [5.55.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.54.1...v5.55.0) (2025-04-14)
+
+
+### Features
+
+* Allow removing KMS and SSM permissions from EKS IRSA external secrets policy ([#550](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/550)) ([bfaa70d](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/bfaa70d9b4ed214fdec376d3d6335f2edf9c5227))
+
+## [5.54.1](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.54.0...v5.54.1) (2025-04-01)
+
+
+### Bug Fixes
+
+* IAM policy for External-DNS policy ([#561](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/561)) ([35cdb5a](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/35cdb5ac5ed979092e8234fbb084435cc797080b))
+
+## [5.54.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.53.0...v5.54.0) (2025-03-11)
+
+
+### Features
+
+* Update IAM permissions for load balancer controller v2.12.0 ([#555](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/555)) ([d2d8ad4](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/d2d8ad46a60e968909ae07acf5c1d5ad29e83917))
+
+## [5.53.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.52.2...v5.53.0) (2025-03-07)
+
+
+### Features
+
+* Add support for custom trust policy conditions on `iam-github-oidc-role` ([#547](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/547)) ([3eca351](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/3eca351e62774c539178e218c89d5706f44bad16))
+
+## [5.52.2](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.52.1...v5.52.2) (2025-01-09)
+
+
+### Bug Fixes
+
+* Fix IAM policy for External Secrets ([#545](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/545)) ([883499c](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/883499c7780b09392c090d7c62160491d0575ce7))
+
+## [5.52.1](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.52.0...v5.52.1) (2025-01-02)
+
+
+### Bug Fixes
+
+* Fix creation of inline polices ([#544](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/544)) ([9ec4679](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/9ec4679dd237b7285d1d6ae64c72a9169befce16))
+
+## [5.52.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.51.0...v5.52.0) (2024-12-30)
+
+
+### Features
+
+* Allow generic assume role conditions ([#543](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/543)) ([c3e54f2](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/c3e54f204b2f8da0f785b4097779ffca980beaaf))
+
+## [5.51.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.50.0...v5.51.0) (2024-12-26)
+
+
+### Features
+
+* Add `BatchGet*` to IAM read only policy ([#540](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/540)) ([d886f11](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/d886f11d0aa058555d9e35e195b9a263a0bf6398))
+
+## [5.50.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.49.0...v5.50.0) (2024-12-26)
+
+
+### Features
+
+* Add policies for AWS LBC v2.11.0 ([#539](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/539)) ([ca9f355](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/ca9f35596a91ec8a9d0e44a7fbeb45aea6423d48))
+
+## [5.49.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.48.0...v5.49.0) (2024-12-26)
+
+
+### Features
+
+* Update policie for External Secrets 0.12.1 ([#542](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/542)) ([b609236](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/b609236ecdbb782ed758d59dd8c306e935e4b585))
+
+## [5.48.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.47.1...v5.48.0) (2024-11-11)
+
+
+### Features
+
+* Add `ec2:GetSecurityGroupsForVpc` for AWS LB Controller `v2.10.0` ([#536](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/536)) ([9cfab4a](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/9cfab4a2712523308b03acf2d370ea44128b4128))
+
+## [5.47.1](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.47.0...v5.47.1) (2024-10-22)
+
+
+### Bug Fixes
+
+* Use dynamic partition value ([#532](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/532)) ([9986b50](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/9986b5041996d33f6998349c675a262c11b7dece))
+
+## [5.47.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.46.0...v5.47.0) (2024-10-21)
+
+
+### Features
+
+* Update AWS EBS CSI Driver IAM Policy ([#530](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/530)) ([1bc058c](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/1bc058c749081f37a67a5d08d24b1fcec449e2f2))
+
+
+### Bug Fixes
+
+* Update CI workflow versions to latest ([#527](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/527)) ([15fd175](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/15fd17540b6db8be434759e684c1cabf20a5219a))
+
+## [5.46.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.45.0...v5.46.0) (2024-10-04)
+
+
+### Features
+
+* Update IAM policy for AWS Load Balancer Controller to support Listener Attributes ([#525](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/525)) ([966c4f8](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/966c4f8bc7f9a0742a157d6b8a4a80b4f01d6aa1))
+
+## [5.45.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.44.2...v5.45.0) (2024-10-04)
+
+
+### Features
+
+* Allow modifying the `iam-github-oidc-role` subject condition ([#523](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/523)) ([f2ade86](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/f2ade8680465ae86a509a358051c1571805826c9))
+
+## [5.44.2](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.44.1...v5.44.2) (2024-10-01)
+
+
+### Bug Fixes
+
+* Add required S3 PutObjectTagging permission to Velero IRSA policy ([#517](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/517)) ([f0e65a7](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/f0e65a760bf6ddac1344ead5d1f1aaf409c38d18))
+
+## [5.44.1](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.44.0...v5.44.1) (2024-09-24)
+
+
+### Bug Fixes
+
+* Ensure IRSA for EKS FSX can Update File Systems ([#520](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/520)) ([b84b3c2](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/b84b3c2573c3da6223dc963170eec5099e568b0d))
+
+## [5.44.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.43.0...v5.44.0) (2024-08-08)
+
+
+### Features
+
+* Add support for OIDC policy conditions ([#480](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/480)) ([02a5b7f](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/02a5b7f35ecdd60498d978166ab2033bbdae5013))
+
+## [5.43.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.42.0...v5.43.0) (2024-08-05)
+
+
+### Features
+
+* Allow changing iss for the github oidc role ([#507](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/507)) ([56e4364](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/56e436441a2064ddfba6db379993127937aa7f28))
+
+## [5.42.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.41.0...v5.42.0) (2024-07-29)
+
+
+### Features
+
+* Add cloudwatch logs policy to vpc-cni for networkpolicy logging ([#504](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/504)) ([88ee443](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/88ee443b60ecaf542ec221eb4aa8a4c4b3bfa70b))
+
+## [5.41.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.40.0...v5.41.0) (2024-07-11)
+
+
+### Features
+
+* Adding sse-kms support for Mountpoint S3 CSI driver EKS IRSA ([#493](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/493)) ([5039e10](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/5039e10b5dc3f4129018f3ca19aab68c7e75fbf4))
+
+## [5.40.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.39.1...v5.40.0) (2024-07-05)
+
+
+### Features
+
+* Add support for inline policy creation ([#479](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/479)) ([e13cb1e](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/e13cb1e5d1356ccb2ddd1bae0ad4c3a17e88eee2))
+
+## [5.39.1](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.39.0...v5.39.1) (2024-05-15)
+
+
+### Bug Fixes
+
+* Fixed trust condition in modules/iam-github-oidc-role to be https ([#490](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/490)) ([ecaed18](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/ecaed18729368514c3a451af727a10dde63c23cf))
+
+## [5.39.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.38.0...v5.39.0) (2024-04-08)
+
+
+### Features
+
+* Enable override policy name iam-group-with-assumable-roles-policy ([#468](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/468)) ([bf013d2](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/bf013d23ec4329e6ee1ead1eb372acb5c1a86566))
+* Update VPC CNI policy to 3/4/24 ([#476](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/476)) ([f9d5e28](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/f9d5e28996ca282af4c09cb97f6291cf77ac03ea))
+
+## [5.38.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.37.2...v5.38.0) (2024-04-02)
+
+
+### Features
+
+* EBS fast snapshot restores persmission for EKS IRSA ([#469](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/469)) ([9ea77ca](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/9ea77ca6ff435702e8c22b74e14dc3931b2f1207))
+
+## [5.37.2](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.37.1...v5.37.2) (2024-03-25)
+
+
+### Bug Fixes
+
+* Allow user to change own password when no MFA is present ([#470](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/470)) ([ef0056b](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/ef0056b7b445f82dac280512179576221da88766))
+
+## [5.37.1](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.37.0...v5.37.1) (2024-03-07)
+
+
+### Bug Fixes
+
+* Update CI workflow versions to remove deprecated runtime warnings ([#465](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/465)) ([82348df](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/82348df91afa484bc2ba2984f2a3763e655a9952))
+
+## [5.37.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.36.0...v5.37.0) (2024-03-03)
+
+
+### Features
+
+* Extend self-management policy to read account summary (iam-group-with-policies) ([#462](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/462)) ([0bedaf4](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/0bedaf4dc50752e004c39691bbaf64c49ba3f167))
+
+## [5.36.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.35.0...v5.36.0) (2024-03-03)
+
+
+### Features
+
+* Add support for Mountpoint S3 CSI driver to EKS IRSA ([#459](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/459)) ([21fb8d9](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/21fb8d9ce7c88cc782789a81db720cc9b320e7a8))
+
+## [5.35.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.34.0...v5.35.0) (2024-02-27)
+
+
+### Features
+
+* Allow users to set and read own access keys description (iam-group-with-policies) ([#461](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/461)) ([c80cd10](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/c80cd10e1f6058b5a4b800dd291ce28eb787ad13))
+
+## [5.34.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.33.1...v5.34.0) (2024-02-02)
+
+
+### Features
+
+* Support new mTLS feature in awslb IAM policy ([#458](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/458)) ([452c37f](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/452c37fe5d01ec4fef60ff6d54d683fff3f041ee))
+
+### [5.33.1](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.33.0...v5.33.1) (2024-01-18)
+
+
+### Bug Fixes
+
+* Skip retrieving EKS cluster data when not creating the role ([#436](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/436)) ([bcdf554](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/bcdf554783c0e841430f215c94932fb75f86a3e9))
+
+## [5.33.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.32.1...v5.33.0) (2023-12-16)
+
+
+### Features
+
+* Add support for Amazon CloudWatch Observability IRSA role ([#446](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/446)) ([25e2bf9](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/25e2bf9f9f4757a7014b55db981be9d2beeab445))
+
+### [5.32.1](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.32.0...v5.32.1) (2023-12-11)
+
+
+### Bug Fixes
+
+* Remove unused TLS provider in `iam-github-oidc-role` ([#439](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/439)) ([2ce3885](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/2ce3885a6d511a6512a9607abcf839939bbf7b59))
+
 ## [5.32.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v5.31.0...v5.32.0) (2023-11-17)
 
 
