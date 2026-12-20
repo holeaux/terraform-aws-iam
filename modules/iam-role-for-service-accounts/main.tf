@@ -15,6 +15,8 @@ locals {
     var.attach_load_balancer_controller_targetgroup_binding_only_policy ? "Provides permissions for AWS Load Balancer Controller addon in TargetGroup binding only scenario" : null,
     var.attach_amazon_managed_service_prometheus_policy ? "Provides permissions to for Amazon Managed Service for Prometheus" : null,
     var.attach_node_termination_handler_policy ? "Provides permissions to handle node termination events via the Node Termination Handler" : null,
+    var.attach_pganalyze_policy ? "Provides permissions for the pganalyze collector to monitor Amazon RDS and Aurora" : null,
+    var.attach_aws_privateca_issuer_policy ? "Provides permissions for the AWS Private CA Issuer to issue certificates" : null,
     var.attach_velero_policy ? "Provides Velero permissions to backup and restore cluster resources" : null,
     var.attach_vpc_cni_policy ? "Provides the Amazon VPC CNI Plugin (amazon-vpc-cni-k8s) the permissions it requires to modify the IPv4/IPv6 address configuration on your EKS worker nodes" : null,
   ), null)
@@ -35,6 +37,8 @@ locals {
     var.attach_load_balancer_controller_targetgroup_binding_only_policy ? "AWS_LBC_TargetGroup_Binding_Only" : null,
     var.attach_amazon_managed_service_prometheus_policy ? "Amazon_Managed_Service_Prometheus" : null,
     var.attach_node_termination_handler_policy ? "Node_Termination_Handler" : null,
+    var.attach_pganalyze_policy ? "PGAnalyze" : null,
+    var.attach_aws_privateca_issuer_policy ? "AWS_PrivateCA_Issuer" : null,
     var.attach_velero_policy ? "Velero" : null,
     var.attach_vpc_cni_policy ? "VPC_CNI_${var.vpc_cni_enable_ipv4 ? "IPv4" : "IPv6"}" : null,
     var.name,
@@ -108,7 +112,27 @@ resource "aws_iam_role_policy_attachment" "additional" {
 ################################################################################
 
 locals {
-  create_policy = var.create && var.create_policy && (length(local.source_policy_documents) > 0 || length(var.override_policy_documents) > 0 || var.permissions != null)
+  attach_any_policy = anytrue([
+    var.attach_aws_gateway_controller_policy,
+    var.attach_cert_manager_policy,
+    var.attach_cluster_autoscaler_policy,
+    var.attach_ebs_csi_policy,
+    var.attach_efs_csi_policy,
+    var.attach_mountpoint_s3_csi_policy,
+    var.attach_external_dns_policy,
+    var.attach_external_secrets_policy,
+    var.attach_fsx_lustre_csi_policy,
+    var.attach_fsx_openzfs_csi_policy,
+    var.attach_load_balancer_controller_policy,
+    var.attach_load_balancer_controller_targetgroup_binding_only_policy,
+    var.attach_amazon_managed_service_prometheus_policy,
+    var.attach_node_termination_handler_policy,
+    var.attach_pganalyze_policy,
+    var.attach_aws_privateca_issuer_policy,
+    var.attach_velero_policy,
+    var.attach_vpc_cni_policy,
+  ])
+  create_policy = var.create && var.create_policy && (local.attach_any_policy || length(var.source_policy_documents) > 0 || length(var.override_policy_documents) > 0 || var.permissions != null)
 
   source_policy_documents = flatten(concat(
     data.aws_iam_policy_document.aws_gateway_controller[*].json,
@@ -125,6 +149,8 @@ locals {
     data.aws_iam_policy_document.load_balancer_controller_targetgroup_only[*].json,
     data.aws_iam_policy_document.amazon_managed_service_prometheus[*].json,
     data.aws_iam_policy_document.node_termination_handler[*].json,
+    data.aws_iam_policy_document.pganalyze[*].json,
+    data.aws_iam_policy_document.aws_privateca_issuer[*].json,
     data.aws_iam_policy_document.velero[*].json,
     data.aws_iam_policy_document.vpc_cni[*].json,
     var.source_policy_documents,
@@ -196,6 +222,33 @@ resource "aws_iam_role_policy_attachment" "this" {
 
   role       = aws_iam_role.this[0].name
   policy_arn = aws_iam_policy.this[0].arn
+}
+
+################################################################################
+# AWS Load Balancer Controller Global Accelerator (AGA) Policy
+#
+# Kept as a standalone policy (instead of merging into the policy above)
+# because combining it with the Load Balancer Controller policy can exceed
+# the 6,144 character quota for a customer managed IAM policy.
+################################################################################
+
+resource "aws_iam_policy" "load_balancer_controller_aga" {
+  count = var.create && var.attach_load_balancer_controller_aga_policy ? 1 : 0
+
+  name        = var.use_name_prefix ? null : var.load_balancer_controller_aga_policy_name
+  name_prefix = var.use_name_prefix ? "${var.load_balancer_controller_aga_policy_name}-" : null
+  path        = coalesce(var.policy_path, var.path)
+  description = var.load_balancer_controller_aga_policy_description
+  policy      = data.aws_iam_policy_document.load_balancer_controller_aga[0].json
+
+  tags = var.tags
+}
+
+resource "aws_iam_role_policy_attachment" "load_balancer_controller_aga" {
+  count = var.create && var.attach_load_balancer_controller_aga_policy ? 1 : 0
+
+  role       = aws_iam_role.this[0].name
+  policy_arn = aws_iam_policy.load_balancer_controller_aga[0].arn
 }
 
 ################################################################################

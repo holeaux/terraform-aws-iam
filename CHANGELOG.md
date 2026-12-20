@@ -2,6 +2,85 @@
 
 All notable changes to this project will be documented in this file.
 
+## [6.12.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.11.3...v6.12.0) (2026-12-01)
+
+### Features
+
+* Align `iam-role-for-service-accounts` policies with upstream projects and pod identity ([#674](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/674)) ([cea9704](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/cea970439d2cf758238d9e863366a63a27ddc7a8))
+
+## [6.11.3](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.11.2...v6.11.3) (2026-11-25)
+
+### Bug Fixes
+
+* Add `ec2:ValidateSecurityGroupQuotasForInterface` to the load balancer controller policy ([#673](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/673)) ([15f7fcb](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/15f7fcbfeef7296e67c600800c124aa900e583dd))
+
+## [6.11.2](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.11.1...v6.11.2) (2026-11-23)
+
+### Bug Fixes
+
+* Align EFS CSI TagResource condition with upstream policy ([#672](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/672)) ([a5e72a5](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/a5e72a50719381d6f690ef5a93ee32f69206ceab))
+
+## [6.11.1](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.11.0...v6.11.1) (2026-11-17)
+
+### Bug Fixes
+
+* Add `ec2:DescribeVpcPeeringConnections` to the LBC TargetGroupBinding only policy ([#670](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/670)) ([fd51611](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/fd516119650df6d0f473104a18cd8288e2cf28d0))
+
+## [6.11.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.10.0...v6.11.0) (2026-11-16)
+
+### Features
+
+* Add S3 Files permissions to EFS CSI policy in `iam-role-for-service-accounts` ([#664](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/664)) ([bde0f5a](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/bde0f5a7a8d1b6b233d8e0022c080ea75017e293))
+
+## [6.10.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.9.2...v6.10.0) (2026-11-16)
+
+### Features
+
+* Add missing EBS CSI driver permissions to `iam-role-for-service-accounts` ([#665](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/665)) ([c76a808](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/c76a80839deca9ee93e720cff08a6ae75fb624b9))
+
+## [6.9.2](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.9.1...v6.9.2) (2026-11-16)
+
+### Bug Fixes
+
+* Keep IRSA policy count known when policy documents are not read ([#671](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/671)) ([730c1e5](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/730c1e5a4b4f8ee6137a53bf8faf47c5be268c76))
+
+## [6.9.1](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.9.0...v6.9.1) (2026-11-16)
+
+### Bug Fixes
+
+* Use partition-aware default ARNs for FSx CSI service roles ([#667](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/667)) ([d7d1c9e](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/d7d1c9e1aaa582aaa6dfb85af62094c27bfd714d))
+
+## [6.9.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.8.2...v6.9.0) (2026-11-16)
+
+### Features
+
+* Add ebs_csi_restrict_tagging_to_create to allow EBS CSI tag modification on existing volumes ([#651](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/651)) ([4ad3d78](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/4ad3d78155b0395ea1a132d7974219aca6cc526b))
+
+## [6.8.2](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.8.1...v6.8.2) (2026-09-18)
+
+### Bug Fixes
+
+* Document known Terraform/OpenTofu limitations in README ([#660](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/660)) ([da6d842](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/da6d842f962b5ccd83af945cf78220f8663cbb99))
+
+## [6.8.1](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.8.0...v6.8.1) (2026-08-28)
+
+### Bug Fixes
+
+* Split LBC AGA policy into its own managed policy ([#654](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/654)) ([b653d77](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/b653d7727a6dc4ad8ba822952bccb7ee812cd4ef))
+* Update GitHub Actions and pre-commit hook versions ([#655](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/655)) ([e99ede9](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/e99ede9b75b834a0279839250f111aecc7b664a6))
+
+## [6.8.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.7.0...v6.8.0) (2026-07-28)
+
+### Features
+
+* Add DescribeSubnets and DescribeSecurityGroups permissions to VPC CNI IPv6 IAM policy ([#652](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/652)) ([2e7eca6](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/2e7eca66030a966071a469a80db492c4cb6ae885))
+
+## [6.7.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.6.1...v6.7.0) (2026-07-28)
+
+### Features
+
+* Add AWS Load Balancer Controller AGA policy for v3.4 ([#653](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/653)) ([2a12e1d](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/2a12e1da98b40fa366e65d15cadbd4a10e5f402b))
+
 ## [6.6.1](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.6.0...v6.6.1) (2026-05-28)
 
 ### Bug Fixes

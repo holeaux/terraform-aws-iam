@@ -13,6 +13,13 @@ data "aws_service_principal" "elasticloadbalancing" {
   region       = var.region
 }
 
+data "aws_service_principal" "globalaccelerator" {
+  count = var.create && var.attach_load_balancer_controller_aga_policy ? 1 : 0
+
+  service_name = "globalaccelerator"
+  region       = var.region
+}
+
 data "aws_service_principal" "fsx" {
   count = var.create && (var.attach_fsx_lustre_csi_policy || var.attach_fsx_openzfs_csi_policy) ? 1 : 0
 
@@ -40,7 +47,7 @@ data "aws_service_principal" "delivery_logs" {
 data "aws_iam_policy_document" "aws_gateway_controller" {
   count = var.create && var.attach_aws_gateway_controller_policy ? 1 : 0
 
-  # https://github.com/aws/aws-application-networking-k8s/blob/v2.0.0/files/controller-installation/recommended-inline-policy.json
+  # https://github.com/aws/aws-application-networking-k8s/blob/main/files/controller-installation/recommended-inline-policy.json
   statement {
     actions = [
       "vpc-lattice:*",
@@ -61,7 +68,8 @@ data "aws_iam_policy_document" "aws_gateway_controller" {
       "s3:GetBucketPolicy",
       "s3:PutBucketPolicy",
       "tag:TagResources",
-      "tag:UntagResources"
+      "tag:UntagResources",
+      "acm:ListCertificates"
     ]
     resources = ["*"]
   }
@@ -100,13 +108,28 @@ data "aws_iam_policy_document" "cert_manager" {
     resources = ["arn:${local.partition}:route53:::change/*"]
   }
 
-  statement {
-    actions = [
-      "route53:ChangeResourceRecordSets",
-      "route53:ListResourceRecordSets"
-    ]
+  dynamic "statement" {
+    for_each = length(var.cert_manager_hosted_zone_arns) > 0 ? [1] : []
 
-    resources = var.cert_manager_hosted_zone_arns
+    content {
+      actions = [
+        "route53:ChangeResourceRecordSets",
+        "route53:ListResourceRecordSets"
+      ]
+
+      resources = var.cert_manager_hosted_zone_arns
+
+      # TODO - always apply at next breaking change
+      dynamic "condition" {
+        for_each = var.cert_manager_restrict_to_txt_records ? [1] : []
+
+        content {
+          test     = "ForAllValues:StringEquals"
+          variable = "route53:ChangeResourceRecordSetsRecordTypes"
+          values   = ["TXT"]
+        }
+      }
+    }
   }
 
   statement {
@@ -129,6 +152,7 @@ data "aws_iam_policy_document" "cluster_autoscaler" {
       "autoscaling:DescribeAutoScalingInstances",
       "autoscaling:DescribeLaunchConfigurations",
       "autoscaling:DescribeScalingActivities",
+      # TODO - remove at next breaking change. Cluster autoscaler 1.24 and older call it
       "autoscaling:DescribeTags",
       "ec2:DescribeLaunchTemplateVersions",
       "ec2:DescribeInstanceTypes",
@@ -177,6 +201,7 @@ data "aws_iam_policy_document" "ebs_csi" {
       "ec2:DescribeTags",
       "ec2:DescribeVolumes",
       "ec2:DescribeVolumesModifications",
+      "ec2:DescribeVolumeStatus",
     ]
 
     resources = ["*"]
@@ -189,6 +214,11 @@ data "aws_iam_policy_document" "ebs_csi" {
     ]
 
     resources = ["arn:${local.partition}:ec2:*:*:volume/*"]
+  }
+
+  statement {
+    actions   = ["ec2:CopyVolumes"]
+    resources = ["arn:${local.partition}:ec2:*:*:volume/vol-*"]
   }
 
   statement {
@@ -219,13 +249,18 @@ data "aws_iam_policy_document" "ebs_csi" {
       "arn:${local.partition}:ec2:*:*:snapshot/*",
     ]
 
-    condition {
-      test     = "StringEquals"
-      variable = "ec2:CreateAction"
-      values = [
-        "CreateVolume",
-        "CreateSnapshot",
-      ]
+    dynamic "condition" {
+      for_each = var.ebs_csi_restrict_tagging_to_create ? [1] : []
+
+      content {
+        test     = "StringEquals"
+        variable = "ec2:CreateAction"
+        values = [
+          "CreateVolume",
+          "CreateSnapshot",
+          "CopyVolumes",
+        ]
+      }
     }
   }
 
@@ -238,7 +273,10 @@ data "aws_iam_policy_document" "ebs_csi" {
   }
 
   statement {
-    actions   = ["ec2:CreateVolume"]
+    actions = [
+      "ec2:CreateVolume",
+      "ec2:CopyVolumes",
+    ]
     resources = ["arn:${local.partition}:ec2:*:*:volume/*"]
 
     condition {
@@ -249,7 +287,10 @@ data "aws_iam_policy_document" "ebs_csi" {
   }
 
   statement {
-    actions   = ["ec2:CreateVolume"]
+    actions = [
+      "ec2:CreateVolume",
+      "ec2:CopyVolumes",
+    ]
     resources = ["arn:${local.partition}:ec2:*:*:volume/*"]
 
     condition {
@@ -265,7 +306,7 @@ data "aws_iam_policy_document" "ebs_csi" {
 
     condition {
       test     = "StringLike"
-      variable = "aws:ResourceTag/ebs.csi.aws.com/cluster"
+      variable = "ec2:ResourceTag/ebs.csi.aws.com/cluster"
       values   = ["true"]
     }
   }
@@ -276,7 +317,7 @@ data "aws_iam_policy_document" "ebs_csi" {
 
     condition {
       test     = "StringLike"
-      variable = "aws:ResourceTag/CSIVolumeName"
+      variable = "ec2:ResourceTag/CSIVolumeName"
       values   = ["*"]
     }
   }
@@ -315,23 +356,29 @@ data "aws_iam_policy_document" "ebs_csi" {
   }
 
   statement {
-    actions   = ["ec2:DeleteSnapshot"]
+    actions = [
+      "ec2:DeleteSnapshot",
+      "ec2:LockSnapshot",
+    ]
     resources = ["arn:${local.partition}:ec2:*:*:snapshot/*"]
 
     condition {
       test     = "StringLike"
-      variable = "aws:ResourceTag/CSIVolumeSnapshotName"
+      variable = "ec2:ResourceTag/CSIVolumeSnapshotName"
       values   = ["*"]
     }
   }
 
   statement {
-    actions   = ["ec2:DeleteSnapshot"]
+    actions = [
+      "ec2:DeleteSnapshot",
+      "ec2:LockSnapshot",
+    ]
     resources = ["arn:${local.partition}:ec2:*:*:snapshot/*"]
 
     condition {
       test     = "StringLike"
-      variable = "aws:ResourceTag/ebs.csi.aws.com/cluster"
+      variable = "ec2:ResourceTag/ebs.csi.aws.com/cluster"
       values   = ["true"]
     }
   }
@@ -387,13 +434,18 @@ data "aws_iam_policy_document" "efs_csi" {
       "elasticfilesystem:DescribeAccessPoints",
       "elasticfilesystem:DescribeFileSystems",
       "elasticfilesystem:DescribeMountTargets",
+      "s3files:ListAccessPoints",
+      "s3files:ListFileSystems",
     ]
 
     resources = ["*"]
   }
 
   statement {
-    actions   = ["elasticfilesystem:CreateAccessPoint"]
+    actions = [
+      "elasticfilesystem:CreateAccessPoint",
+      "s3files:CreateAccessPoint",
+    ]
     resources = ["*"]
 
     condition {
@@ -404,18 +456,24 @@ data "aws_iam_policy_document" "efs_csi" {
   }
 
   statement {
-    actions   = ["elasticfilesystem:TagResource"]
+    actions = [
+      "elasticfilesystem:TagResource",
+      "s3files:TagResource",
+    ]
     resources = ["*"]
 
     condition {
       test     = "StringLike"
-      variable = "aws:RequestTag/efs.csi.aws.com/cluster"
+      variable = "aws:ResourceTag/efs.csi.aws.com/cluster"
       values   = ["true"]
     }
   }
 
   statement {
-    actions   = ["elasticfilesystem:DeleteAccessPoint"]
+    actions = [
+      "elasticfilesystem:DeleteAccessPoint",
+      "s3files:DeleteAccessPoint",
+    ]
     resources = ["*"]
 
     condition {
@@ -430,7 +488,7 @@ data "aws_iam_policy_document" "efs_csi" {
 # Mountpoint S3 CSI Driver Policy
 ################################################################################
 
-#https://github.com/awslabs/mountpoint-s3/blob/main/doc/CONFIGURATION.md#iam-permissions
+# https://github.com/awslabs/mountpoint-s3/blob/main/doc/CONFIGURATION.md#iam-permissions
 data "aws_iam_policy_document" "mountpoint_s3_csi" {
   count = var.create && var.attach_mountpoint_s3_csi_policy ? 1 : 0
 
@@ -440,26 +498,40 @@ data "aws_iam_policy_document" "mountpoint_s3_csi" {
     resources = coalescelist(var.mountpoint_s3_csi_bucket_arns, ["arn:${local.partition}:s3:::*"])
   }
 
-  statement {
-    sid = "MountpointFullObjectAccess"
-    actions = [
-      "s3:GetObject",
-      "s3:PutObject",
-      "s3:AbortMultipartUpload",
-      "s3:DeleteObject"
-    ]
-    resources = var.mountpoint_s3_csi_path_arns
+  dynamic "statement" {
+    for_each = length(var.mountpoint_s3_csi_path_arns) > 0 ? [1] : []
+
+    content {
+      sid = "MountpointFullObjectAccess"
+      actions = [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:AbortMultipartUpload",
+        "s3:DeleteObject"
+      ]
+      resources = var.mountpoint_s3_csi_path_arns
+    }
+  }
+
+  dynamic "statement" {
+    for_each = length(var.mountpoint_s3_csi_directory_bucket_arns) > 0 ? [1] : []
+
+    content {
+      sid       = "MountpointDirectoryBucketAccess"
+      actions   = ["s3express:CreateSession"]
+      resources = var.mountpoint_s3_csi_directory_bucket_arns
+    }
   }
 
   dynamic "statement" {
     for_each = length(var.mountpoint_s3_csi_kms_arns) > 0 ? [1] : []
 
     content {
+      sid = "MountpointKmsAccess"
       actions = [
         "kms:GenerateDataKey",
         "kms:Decrypt"
       ]
-
       resources = var.mountpoint_s3_csi_kms_arns
     }
   }
@@ -473,18 +545,28 @@ data "aws_iam_policy_document" "mountpoint_s3_csi" {
 data "aws_iam_policy_document" "external_dns" {
   count = var.create && var.attach_external_dns_policy ? 1 : 0
 
-  statement {
-    actions   = ["route53:ChangeResourceRecordSets"]
-    resources = var.external_dns_hosted_zone_arns
+  dynamic "statement" {
+    for_each = length(var.external_dns_hosted_zone_arns) > 0 ? [1] : []
+
+    content {
+      actions   = ["route53:ChangeResourceRecordSets"]
+      resources = var.external_dns_hosted_zone_arns
+    }
   }
 
   statement {
     actions = [
-      "route53:ListHostedZones",
       "route53:ListResourceRecordSets",
       "route53:ListTagsForResources",
+      # TODO - remove at next breaking change. ExternalDNS v0.15.1 and older call the singular API
+      "route53:ListTagsForResource",
     ]
 
+    resources = ["arn:${local.partition}:route53:::hostedzone/*"]
+  }
+
+  statement {
+    actions   = ["route53:ListHostedZones"]
     resources = ["*"]
   }
 }
@@ -493,7 +575,8 @@ data "aws_iam_policy_document" "external_dns" {
 # External Secrets Policy
 ################################################################################
 
-# https://github.com/external-secrets/external-secrets#add-a-secret
+# https://github.com/external-secrets/external-secrets/blob/main/docs/provider/aws-secrets-manager.md
+# https://github.com/external-secrets/external-secrets/blob/main/docs/provider/aws-parameter-store.md
 data "aws_iam_policy_document" "external_secrets" {
   count = var.create && var.attach_external_secrets_policy ? 1 : 0
 
@@ -506,10 +589,19 @@ data "aws_iam_policy_document" "external_secrets" {
     for_each = length(var.external_secrets_ssm_parameter_arns) > 0 ? [1] : []
 
     content {
+      actions   = ["ssm:GetParameter*"]
+      resources = var.external_secrets_ssm_parameter_arns
+    }
+  }
+
+  dynamic "statement" {
+    for_each = length(var.external_secrets_ssm_parameter_arns) > 0 && var.external_secrets_ssm_create_permission ? [1] : []
+
+    content {
       actions = [
-        "ssm:GetParameter",
-        "ssm:GetParameters",
-        "ssm:GetParametersByPath"
+        "ssm:PutParameter*",
+        "ssm:AddTagsToResource",
+        "ssm:ListTagsForResource",
       ]
 
       resources = var.external_secrets_ssm_parameter_arns
@@ -517,7 +609,11 @@ data "aws_iam_policy_document" "external_secrets" {
   }
 
   statement {
-    actions   = ["secretsmanager:ListSecrets", "secretsmanager:BatchGetSecretValue"]
+    actions = [
+      "secretsmanager:ListSecrets",
+      "secretsmanager:BatchGetSecretValue",
+    ]
+
     resources = ["*"]
   }
 
@@ -529,7 +625,7 @@ data "aws_iam_policy_document" "external_secrets" {
         "secretsmanager:GetResourcePolicy",
         "secretsmanager:GetSecretValue",
         "secretsmanager:DescribeSecret",
-        "secretsmanager:ListSecretVersionIds"
+        "secretsmanager:ListSecretVersionIds",
       ]
 
       resources = var.external_secrets_secrets_manager_arns
@@ -546,7 +642,7 @@ data "aws_iam_policy_document" "external_secrets" {
   }
 
   dynamic "statement" {
-    for_each = var.external_secrets_secrets_manager_create_permission ? [1] : []
+    for_each = length(var.external_secrets_secrets_manager_arns) > 0 && var.external_secrets_secrets_manager_create_permission ? [1] : []
 
     content {
       actions = [
@@ -554,12 +650,28 @@ data "aws_iam_policy_document" "external_secrets" {
         "secretsmanager:PutSecretValue",
         "secretsmanager:TagResource",
       ]
+
       resources = var.external_secrets_secrets_manager_arns
     }
   }
 
   dynamic "statement" {
-    for_each = var.external_secrets_secrets_manager_create_permission ? [1] : []
+    for_each = length(var.external_secrets_secrets_manager_arns) > 0 && var.external_secrets_secrets_manager_sharing_permission ? [1] : []
+
+    content {
+      actions = [
+        "secretsmanager:PutResourcePolicy",
+        "secretsmanager:DeleteResourcePolicy",
+        "secretsmanager:ReplicateSecretToRegions",
+        "secretsmanager:RemoveRegionsFromReplication",
+      ]
+
+      resources = var.external_secrets_secrets_manager_arns
+    }
+  }
+
+  dynamic "statement" {
+    for_each = length(var.external_secrets_secrets_manager_arns) > 0 && var.external_secrets_secrets_manager_create_permission ? [1] : []
 
     content {
       actions   = ["secretsmanager:DeleteSecret"]
@@ -578,7 +690,7 @@ data "aws_iam_policy_document" "external_secrets" {
 # FSx for Lustre CSI Driver Policy
 ################################################################################
 
-# https://github.com/kubernetes-sigs/aws-fsx-csi-driver/blob/master/docs/README.md
+# https://github.com/kubernetes-sigs/aws-fsx-csi-driver/blob/master/docs/install.md
 data "aws_iam_policy_document" "fsx_lustre_csi" {
   count = var.create && var.attach_fsx_lustre_csi_policy ? 1 : 0
 
@@ -588,7 +700,10 @@ data "aws_iam_policy_document" "fsx_lustre_csi" {
       "iam:AttachRolePolicy",
       "iam:PutRolePolicy",
     ]
-    resources = var.fsx_lustre_csi_service_role_arns
+    resources = coalescelist(
+      var.fsx_lustre_csi_service_role_arns,
+      ["arn:${local.partition}:iam::*:role/aws-service-role/s3.data-source.lustre.fsx.amazonaws.com/*"],
+    )
   }
 
   statement {
@@ -629,7 +744,10 @@ data "aws_iam_policy_document" "fsx_openzfs_csi" {
       "iam:AttachRolePolicy",
       "iam:PutRolePolicy",
     ]
-    resources = var.fsx_openzfs_csi_service_role_arns
+    resources = coalescelist(
+      var.fsx_openzfs_csi_service_role_arns,
+      ["arn:${local.partition}:iam::*:role/aws-service-role/fsx.amazonaws.com/*"],
+    )
   }
 
   statement {
@@ -697,6 +815,7 @@ data "aws_iam_policy_document" "load_balancer_controller" {
       "ec2:GetCoipPoolUsage",
       "ec2:DescribeCoipPools",
       "ec2:GetSecurityGroupsForVpc",
+      "ec2:ValidateSecurityGroupQuotasForInterface",
       "ec2:DescribeIpamPools",
       "ec2:DescribeRouteTables",
       "elasticloadbalancing:DescribeLoadBalancers",
@@ -731,6 +850,7 @@ data "aws_iam_policy_document" "load_balancer_controller" {
       "wafv2:GetWebACLForResource",
       "wafv2:AssociateWebACL",
       "wafv2:DisassociateWebACL",
+      "wafv2:ListWebACLs",
       "shield:GetSubscriptionState",
       "shield:DescribeProtection",
       "shield:CreateProtection",
@@ -941,8 +1061,7 @@ data "aws_iam_policy_document" "load_balancer_controller" {
 # AWS Load Balancer Controller TargetGroup Binding Only Policy
 ################################################################################
 
-# https://kubernetes-sigs.github.io/aws-load-balancer-controller/v2.4/guide/targetgroupbinding/targetgroupbinding/#reference
-# https://kubernetes-sigs.github.io/aws-load-balancer-controller/v2.4/deploy/installation/#setup-iam-manually
+# https://github.com/kubernetes-sigs/aws-load-balancer-controller/blob/main/docs/deploy/installation.md#special-iam-cases
 data "aws_iam_policy_document" "load_balancer_controller_targetgroup_only" {
   count = var.create && var.attach_load_balancer_controller_targetgroup_binding_only_policy ? 1 : 0
 
@@ -951,6 +1070,7 @@ data "aws_iam_policy_document" "load_balancer_controller_targetgroup_only" {
       "ec2:DescribeSecurityGroups",
       "ec2:DescribeInstances",
       "ec2:DescribeVpcs",
+      "ec2:DescribeVpcPeeringConnections",
       "ec2:AuthorizeSecurityGroupIngress",
       "ec2:RevokeSecurityGroupIngress",
       "elasticloadbalancing:DescribeTargetGroups",
@@ -969,6 +1089,155 @@ data "aws_iam_policy_document" "load_balancer_controller_targetgroup_only" {
     ]
 
     resources = var.load_balancer_controller_targetgroup_arns
+  }
+}
+
+################################################################################
+# AWS Load Balancer Controller Global Accelerator (AGA) Policy
+################################################################################
+
+# https://github.com/kubernetes-sigs/aws-load-balancer-controller/blob/main/docs/install/aga_controller_iam_policy.json
+data "aws_iam_policy_document" "load_balancer_controller_aga" {
+  count = var.create && var.attach_load_balancer_controller_aga_policy ? 1 : 0
+
+  statement {
+    actions   = ["iam:CreateServiceLinkedRole"]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "iam:AWSServiceName"
+      values   = [data.aws_service_principal.globalaccelerator[0].name]
+    }
+  }
+
+  statement {
+    actions = [
+      "globalaccelerator:ListAccelerators",
+      "globalaccelerator:ListEndpointGroups",
+      "globalaccelerator:ListListeners",
+      "globalaccelerator:ListTagsForResource",
+      "ec2:DescribeRegions",
+      "tag:GetResources",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    actions = [
+      "globalaccelerator:DescribeAccelerator",
+      "globalaccelerator:DescribeEndpointGroup",
+      "globalaccelerator:DescribeListener",
+    ]
+    resources = [
+      "arn:${local.partition}:globalaccelerator::*:accelerator/*",
+      "arn:${local.partition}:globalaccelerator::*:accelerator/*/listener/*",
+      "arn:${local.partition}:globalaccelerator::*:accelerator/*/listener/*/endpoint-group/*",
+    ]
+
+    condition {
+      test     = "Null"
+      variable = "aws:ResourceTag/elbv2.k8s.aws/cluster"
+      values   = ["false"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/aga.k8s.aws/resource"
+      values   = ["GlobalAccelerator"]
+    }
+  }
+
+  statement {
+    actions   = ["globalaccelerator:CreateAccelerator"]
+    resources = ["*"]
+
+    condition {
+      test     = "Null"
+      variable = "aws:RequestTag/elbv2.k8s.aws/cluster"
+      values   = ["false"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/aga.k8s.aws/resource"
+      values   = ["GlobalAccelerator"]
+    }
+  }
+
+  statement {
+    actions = [
+      "globalaccelerator:UpdateAccelerator",
+      "globalaccelerator:DeleteAccelerator",
+      "globalaccelerator:CreateListener",
+      "globalaccelerator:UpdateListener",
+      "globalaccelerator:DeleteListener",
+      "globalaccelerator:CreateEndpointGroup",
+      "globalaccelerator:UpdateEndpointGroup",
+      "globalaccelerator:DeleteEndpointGroup",
+      "globalaccelerator:AddEndpoints",
+      "globalaccelerator:RemoveEndpoints",
+    ]
+    resources = [
+      "arn:${local.partition}:globalaccelerator::*:accelerator/*",
+      "arn:${local.partition}:globalaccelerator::*:accelerator/*/listener/*",
+      "arn:${local.partition}:globalaccelerator::*:accelerator/*/listener/*/endpoint-group/*",
+    ]
+
+    condition {
+      test     = "Null"
+      variable = "aws:ResourceTag/elbv2.k8s.aws/cluster"
+      values   = ["false"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/aga.k8s.aws/resource"
+      values   = ["GlobalAccelerator"]
+    }
+  }
+
+  statement {
+    actions = [
+      "globalaccelerator:TagResource",
+      "globalaccelerator:UntagResource",
+    ]
+    resources = ["arn:${local.partition}:globalaccelerator::*:accelerator/*"]
+
+    condition {
+      test     = "Null"
+      variable = "aws:RequestTag/elbv2.k8s.aws/cluster"
+      values   = ["true"]
+    }
+
+    condition {
+      test     = "Null"
+      variable = "aws:ResourceTag/elbv2.k8s.aws/cluster"
+      values   = ["false"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/aga.k8s.aws/resource"
+      values   = ["GlobalAccelerator"]
+    }
+  }
+
+  statement {
+    actions   = ["globalaccelerator:TagResource"]
+    resources = ["arn:${local.partition}:globalaccelerator::*:accelerator/*"]
+
+    condition {
+      test     = "Null"
+      variable = "aws:RequestTag/elbv2.k8s.aws/cluster"
+      values   = ["false"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/aga.k8s.aws/resource"
+      values   = ["GlobalAccelerator"]
+    }
   }
 }
 
@@ -1023,10 +1292,76 @@ data "aws_iam_policy_document" "node_termination_handler" {
 }
 
 ################################################################################
+# PGAnalyze Policy
+################################################################################
+
+# https://pganalyze.com/docs/install/amazon_rds/03_install_collector_eks#set-up-iam-policy
+data "aws_iam_policy_document" "pganalyze" {
+  count = var.create && var.attach_pganalyze_policy ? 1 : 0
+
+  statement {
+    sid       = "CloudwatchGetMetrics"
+    actions   = ["cloudwatch:GetMetricStatistics"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid       = "CloudwatchLogEvents"
+    actions   = ["logs:GetLogEvents"]
+    resources = ["arn:${local.partition}:logs:*:*:log-group:RDSOSMetrics:log-stream:*"]
+  }
+
+  statement {
+    sid       = "RDSDescribeParameters"
+    actions   = ["rds:DescribeDBParameters"]
+    resources = ["arn:${local.partition}:rds:*:*:pg:*"]
+  }
+
+  statement {
+    sid = "RDSInstanceDescribe"
+    actions = [
+      "rds:DescribeDBInstances",
+      "rds:DownloadDBLogFilePortion",
+      "rds:DescribeDBLogFiles",
+    ]
+    resources = ["arn:${local.partition}:rds:*:*:db:*"]
+  }
+
+  statement {
+    sid       = "RDSClusterDescribe"
+    actions   = ["rds:DescribeDBClusters"]
+    resources = ["arn:${local.partition}:rds:*:*:cluster:*"]
+  }
+}
+
+################################################################################
+# AWS Private CA Issuer Policy
+################################################################################
+
+# https://github.com/cert-manager/aws-privateca-issuer#configuration
+data "aws_iam_policy_document" "aws_privateca_issuer" {
+  count = var.create && var.attach_aws_privateca_issuer_policy ? 1 : 0
+
+  statement {
+    actions = [
+      "acm-pca:DescribeCertificateAuthority",
+      "acm-pca:GetCertificate",
+      "acm-pca:IssueCertificate",
+    ]
+
+    resources = var.aws_privateca_issuer_acmca_arns
+  }
+}
+
+################################################################################
 # Velero Policy
 ################################################################################
 
-# https://github.com/vmware-tanzu/velero-plugin-for-aws#set-permissions-for-velero
+# https://github.com/velero-io/velero-plugin-for-aws#set-permissions-for-velero
+locals {
+  velero_s3_bucket_path_arns = length(var.velero_s3_bucket_path_arns) > 0 ? var.velero_s3_bucket_path_arns : [for bucket in var.velero_s3_bucket_arns : "${bucket}/*"]
+}
+
 data "aws_iam_policy_document" "velero" {
   count = var.create && var.attach_velero_policy ? 1 : 0
 
@@ -1043,17 +1378,21 @@ data "aws_iam_policy_document" "velero" {
     resources = ["*"]
   }
 
-  statement {
-    sid = "S3ReadWrite"
-    actions = [
-      "s3:GetObject",
-      "s3:DeleteObject",
-      "s3:PutObject",
-      "s3:PutObjectTagging",
-      "s3:AbortMultipartUpload",
-      "s3:ListMultipartUploadParts",
-    ]
-    resources = [for bucket in var.velero_s3_bucket_arns : "${bucket}/*"]
+  dynamic "statement" {
+    for_each = length(local.velero_s3_bucket_path_arns) > 0 ? [1] : []
+
+    content {
+      sid = "S3ReadWrite"
+      actions = [
+        "s3:GetObject",
+        "s3:DeleteObject",
+        "s3:PutObject",
+        "s3:PutObjectTagging",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts",
+      ]
+      resources = local.velero_s3_bucket_path_arns
+    }
   }
 
   statement {
@@ -1061,7 +1400,29 @@ data "aws_iam_policy_document" "velero" {
     actions = [
       "s3:ListBucket",
     ]
-    resources = var.velero_s3_bucket_arns
+    resources = coalescelist(var.velero_s3_bucket_arns, ["arn:${local.partition}:s3:::*"])
+  }
+
+  dynamic "statement" {
+    for_each = length(var.velero_kms_arns) > 0 ? [1] : []
+
+    content {
+      sid = "KmsReadWrite"
+      actions = [
+        "kms:Encrypt",
+        "kms:Decrypt",
+        "kms:ReEncrypt*",
+        "kms:GenerateDataKey*",
+        "kms:DescribeKey",
+        "kms:CreateGrant",
+        "kms:ListGrants",
+        "kms:RevokeGrant",
+        "kms:RetireGrant",
+        "kms:ListRetirableGrants",
+      ]
+
+      resources = var.velero_kms_arns
+    }
   }
 }
 
@@ -1072,7 +1433,7 @@ data "aws_iam_policy_document" "velero" {
 data "aws_iam_policy_document" "vpc_cni" {
   count = var.create && var.attach_vpc_cni_policy ? 1 : 0
 
-  # arn:${local.partition}:iam::aws:policy/AmazonEKS_CNI_Policy
+  # https://github.com/aws/amazon-vpc-cni-k8s/blob/master/docs/iam-policy.md
   dynamic "statement" {
     for_each = var.vpc_cni_enable_ipv4 ? [1] : []
 
@@ -1097,7 +1458,7 @@ data "aws_iam_policy_document" "vpc_cni" {
     }
   }
 
-  # https://docs.aws.amazon.com/eks/latest/userguide/cni-iam-role.html#cni-iam-role-create-ipv6-policy
+  # https://github.com/aws/amazon-vpc-cni-k8s/blob/master/docs/iam-policy.md#ipv6-mode
   dynamic "statement" {
     for_each = var.vpc_cni_enable_ipv6 ? [1] : []
 
@@ -1109,14 +1470,17 @@ data "aws_iam_policy_document" "vpc_cni" {
         "ec2:DescribeTags",
         "ec2:DescribeNetworkInterfaces",
         "ec2:DescribeInstanceTypes",
+        "ec2:DescribeSubnets",
+        "ec2:DescribeSecurityGroups",
       ]
       resources = ["*"]
     }
   }
 
-  # https://docs.aws.amazon.com/eks/latest/userguide/cni-network-policy.html#cni-network-policy-setup
+  # https://github.com/aws/aws-network-policy-agent#enable-cloudwatch-logs
+  # TODO - remove at next breaking change, when `vpc_cni_cloudwatch_logs_cluster_names` defaults to `["*"]`
   dynamic "statement" {
-    for_each = var.vpc_cni_enable_cloudwatch_logs ? [1] : []
+    for_each = var.vpc_cni_enable_cloudwatch_logs && var.vpc_cni_cloudwatch_logs_cluster_names == null ? [1] : []
 
     content {
       sid = "CloudWatchLogs"
@@ -1130,10 +1494,61 @@ data "aws_iam_policy_document" "vpc_cni" {
     }
   }
 
+  dynamic "statement" {
+    for_each = var.vpc_cni_enable_cloudwatch_logs && var.vpc_cni_cloudwatch_logs_cluster_names != null ? [1] : []
+
+    content {
+      sid = "CloudWatchLogsWrites"
+      actions = [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+      ]
+      # The agent logs to /aws/k8s-cluster/cluster on nodes without the `aws:eks:cluster-name` tag (Karpenter, self-managed)
+      # https://github.com/aws/aws-network-policy-agent/blob/main/pkg/ebpf/events/events.go
+      resources = concat(
+        [for name in var.vpc_cni_cloudwatch_logs_cluster_names : "arn:${local.partition}:logs:*:*:log-group:/aws/eks/${name}/cluster:*"],
+        ["arn:${local.partition}:logs:*:*:log-group:/aws/k8s-cluster/cluster:*"],
+      )
+    }
+  }
+
+  dynamic "statement" {
+    for_each = var.vpc_cni_enable_cloudwatch_logs && var.vpc_cni_cloudwatch_logs_cluster_names != null ? [1] : []
+
+    content {
+      sid       = "CloudWatchLogsReads"
+      actions   = ["logs:DescribeLogGroups"]
+      resources = ["arn:${local.partition}:logs:*:*:log-group::log-stream*"]
+    }
+  }
+
+  # TODO - emit only when IPv4 or IPv6 is enabled at next breaking change
   statement {
     sid       = "CreateTags"
     actions   = ["ec2:CreateTags"]
     resources = ["arn:${local.partition}:ec2:*:*:network-interface/*"]
+  }
+
+  # https://github.com/aws/amazon-vpc-cni-k8s/blob/master/docs/iam-policy.md#sagemaker-hyperpod-nodes
+  dynamic "statement" {
+    for_each = var.vpc_cni_enable_hyperpod ? [1] : []
+
+    content {
+      sid       = "HyperPodAttachNetworkInterface"
+      actions   = ["sagemaker:AttachClusterNodeNetworkInterface"]
+      resources = ["arn:${local.partition}:sagemaker:*:*:cluster/*"]
+    }
+  }
+
+  dynamic "statement" {
+    for_each = var.vpc_cni_enable_hyperpod ? [1] : []
+
+    content {
+      sid       = "HyperPodGetCallerIdentity"
+      actions   = ["sts:GetCallerIdentity"]
+      resources = ["*"]
+    }
   }
 }
 
@@ -1141,10 +1556,12 @@ data "aws_iam_policy_document" "vpc_cni" {
 # Amazon CloudWatch Observability Policy
 ################################################################################
 
+# https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/install-CloudWatch-Observability-EKS-addon.html
 resource "aws_iam_role_policy_attachment" "amazon_cloudwatch_observability" {
   for_each = { for k, v in {
     CloudWatchAgentServerPolicy = "arn:${local.partition}:iam::aws:policy/CloudWatchAgentServerPolicy"
-    AWSXrayWriteOnlyAccess      = "arn:${local.partition}:iam::aws:policy/AWSXrayWriteOnlyAccess"
+    # TODO - remove at next breaking change. `CloudWatchAgentServerPolicy` grants the same X-Ray actions
+    AWSXrayWriteOnlyAccess = "arn:${local.partition}:iam::aws:policy/AWSXrayWriteOnlyAccess"
   } : k => v if var.create && var.attach_cloudwatch_observability_policy }
 
   role       = aws_iam_role.this[0].name
